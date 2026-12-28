@@ -25,18 +25,23 @@ def numerical_gradient(func, x, y, h=1e-5):
 
 
 def plot_gradient():
-    """등고선 위에 Gradient 화살표를 그려 저장한다."""
-    line = np.linspace(-3, 3, 100)
+    """등고선 위의 점들에 Gradient 화살표를 그려 저장한다."""
+    line = np.linspace(-3.3, 3.3, 200)
     X, Y = np.meshgrid(line, line)
+    radii = np.arange(0.5, 4.5, 0.5)
     plt.figure(figsize=(6, 6))
-    plt.contour(X, Y, g(X, Y), levels=10)
+    plt.contour(X, Y, g(X, Y), levels=radii ** 2)
 
-    points = np.linspace(-2, 2, 5)
-    px, py = np.meshgrid(points, points)
-    dx, dy = numerical_gradient(g, px, py)
-    plt.quiver(px, py, dx, dy)
+    # (원의 반지름, 화살표 개수): 큰 원일수록 더 많이
+    for r, n in zip(radii, [8, 8, 12, 12, 16, 16, 24, 24]):
+        angles = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        px, py = r * np.cos(angles), r * np.sin(angles)
+        dx, dy = numerical_gradient(g, px, py)
+        plt.quiver(px, py, dx, dy, angles="xy", scale_units="xy", scale=14)
 
-    plt.axis("equal")
+    plt.gca().set_aspect("equal")
+    plt.xlim(-3.3, 3.3)
+    plt.ylim(-3.3, 3.3)
     plt.title("gradient of x^2 + y^2")
     os.makedirs("outputs", exist_ok=True)
     plt.savefig("outputs/gradient.png")
