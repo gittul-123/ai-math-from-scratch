@@ -38,8 +38,26 @@ def plot_shear(k):
     Sh = np.array([[1, k], [0, 1]])
     plot_transform(Sh, "shear")
 
+def area(points):
+    """(2, n) 점들로 이루어진 다각형의 넓이를 반환한다 (신발끈 공식)."""
+    x, y = points[0], points[1]
+    return 0.5 * abs(np.sum(x * np.roll(y, -1) - y * np.roll(x, -1)))
+
+
+def check_det(matrix):
+    """det(matrix)와 넓이 비율을 비교해 출력한다."""
+    theta = np.linspace(0, 2 * np.pi, 100)
+    circle = np.array([np.cos(theta), np.sin(theta)])
+    transformed = matrix @ circle
+
+    det = np.linalg.det(matrix)
+    ratio = area(transformed) / area(circle)
+    error = abs(ratio - abs(det)) / abs(det) * 100
+    print(f"det={det:.4f}, ratio={ratio:.4f}, error={error:.4f}%")
+
 
 if __name__ == "__main__":
     plot_rotation(np.pi / 4)  # 45도
     plot_scaling(2, 0.5)
     plot_shear(1)
+    check_det(np.array([[2, 0], [0, 2]]))
