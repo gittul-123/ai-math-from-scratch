@@ -2,7 +2,9 @@ import os
 
 import numpy as np
 import matplotlib.pyplot as plt
+from matplotlib.cbook import get_sample_data
 
+# ---------- 1. 행렬 변환 시각화 ----------
 def plot_transform(matrix, filename):
     """단위 원에 2x2 행렬을 적용해 변환 전후를 겹쳐 그리고 저장한다."""
     theta = np.linspace(0, 2 * np.pi, 100)
@@ -38,6 +40,7 @@ def plot_shear(k):
     Sh = np.array([[1, k], [0, 1]])
     plot_transform(Sh, "shear")
 
+# ---------- 2. 행렬식 ----------
 def area(points):
     """(2, n) 점들로 이루어진 다각형의 넓이를 반환한다 (신발끈 공식)."""
     x, y = points[0], points[1]
@@ -53,8 +56,9 @@ def check_det(matrix):
     det = np.linalg.det(matrix)
     ratio = area(transformed) / area(circle)
     error = abs(ratio - abs(det)) / abs(det) * 100
-    print(f"det={det:.4f}, ratio={ratio:.4f}, error={error:.4f}%")
+    print(f"[행렬식] det={det:.4f}, 넓이 비율={ratio:.4f}, 오차={error:.4f}%")
 
+# ---------- 3. Power Iteration ----------
 def power_iteration(A, tol=1e-6, max_iter=1000):
     """A의 최대 고유값과 고유벡터를 반복 곱셈으로 구한다."""
     np.random.seed(42)
@@ -79,13 +83,51 @@ def check_eigen(A):
     idx = np.argmax(values)
     error = abs(values[idx] - value) / abs(values[idx]) * 100
 
-    print(value, vector)
-    print(values[idx], vectors[:, idx])
-    print(f"error={error:.4f}%")
+    print(f"[Power Iteration] 고유값={value:.4f}, 고유벡터={vector}")
+    print(f"[np.linalg.eig]   고유값={values[idx]:.4f}, 고유벡터={vectors[:, idx]}")
+    print(f"오차={error:.4f}% (5% 이내면 통과)")
+
+# ---------- 4. SVD 이미지 압축 ----------
+def load_image(path, size=64):
+    """사진을 size x size 흑백 이미지(0~1)로 바꾼다."""
+    image = plt.imread(path).astype(float)
+    if image.max() > 1:
+        image = image / 255
+    if image.ndim == 3:
+        image = image[:, :, :3].mean(axis=2)
+
+    side = min(image.shape)
+    top = (image.shape[0] - side) // 2
+    left = (image.shape[1] - side) // 2
+    image = image[top:top + side, left:left + side]
+
+    idx = np.linspace(0, side - 1, size).astype(int)
+    return image[np.ix_(idx, idx)]
+
+
+def compress_image(image, k):
+    """상위 k개 특이값으로 복원한다: U_k @ diag(s_k) @ Vt_k"""
+    U, s, Vt = np.linalg.svd(image, full_matrices=False)
+    return U[:, :k] @ np.diag(s[:k]) @ Vt[:k, :]
+
+
+def plot_compression(image):
+    """원본과 k=10, 50, 100 복원 결과를 한 Figure에 비교한다."""
+    fig, axes = plt.subplots(1, 4, figsize=(12, 3))
+    axes[0].imshow(image, cmap="gray", vmin=0, vmax=1)
+    axes[0].set_title("original")
+    for ax, k in zip(axes[1:], [10, 50, 100]):
+        ax.imshow(compress_image(image, k), cmap="gray", vmin=0, vmax=1)
+        ax.set_title(f"k={k}")
+    os.makedirs("outputs", exist_ok=True)
+    plt.savefig("outputs/svd.png")
+    plt.show()
+
 
 if __name__ == "__main__":
-    plot_rotation(np.pi / 4)  # 45도
+    plot_rotation(np.pi / 4)
     plot_scaling(2, 0.5)
     plot_shear(1)
     check_det(np.array([[2, 0], [0, 2]]))
     check_eigen(np.array([[4, 1], [1, 3]]))
+    plot_compression(load_image(get_sample_data("grace_hopper.jpg", asfileobj=False)))
