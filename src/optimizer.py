@@ -80,6 +80,31 @@ def plot_compare(path_gd, path_m, filename):
     plt.savefig(f"outputs/{filename}.png")
     plt.show()
 
+def plot_ellipse(lr=0.01):
+    """f = x^2 + 10y^2 에서 두 옵티마이저의 경로를 비교한다."""
+    line = np.linspace(-6, 6, 200)
+    X, Y = np.meshgrid(line, line)
+    plt.figure(figsize=(6, 6))
+    plt.contour(X, Y, X ** 2 + 10 * Y ** 2, levels=20)
+
+    for optimizer, color in [(VanillaGD(lr), "red"), (Momentum(lr), "blue")]:
+        p = np.array([5.0, 5.0])
+        path = [p]
+        for i in range(100):
+            grad = np.array([2, 20]) * p      # (2x, 20y)
+            p = optimizer.step(p, grad)
+            path.append(p)
+        path = np.array(path)
+        name = type(optimizer).__name__       # 클래스 이름
+        plt.plot(path[:, 0], path[:, 1], "o--", color=color, markersize=3, label=name)
+        print(name, "거리:", np.linalg.norm(path[-1]))
+
+    plt.legend()
+    plt.title(f"x^2 + 10y^2, lr={lr}")
+    os.makedirs("outputs", exist_ok=True)
+    plt.savefig("outputs/compare_ellipse.png")
+    plt.show()
+
 if __name__ == "__main__":
     path = run(VanillaGD(lr=0.1), [5, 5])
     print("최종 위치:", path[-1])
@@ -94,3 +119,4 @@ if __name__ == "__main__":
     plot_path(path_m, "momentum_path")
 
     plot_compare(run(VanillaGD(lr=0.1), [5, 5]), path_m, "compare_circle")
+    plot_ellipse()
