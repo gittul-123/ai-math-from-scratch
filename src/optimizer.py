@@ -24,9 +24,9 @@ def run(optimizer, start, steps=100):
     return np.array(path)
 
 
-def plot_path(path, filename):
+def plot_path(path, filename, lim=6):
     """등고선 위에 수렴 경로를 점선으로 그려 저장한다."""
-    line = np.linspace(-6, 6, 200)
+    line = np.linspace(-lim, lim, 200)
     X, Y = np.meshgrid(line, line)
     plt.figure(figsize=(6, 6))
     plt.contour(X, Y, X ** 2 + Y ** 2, levels=20)
@@ -36,8 +36,24 @@ def plot_path(path, filename):
     plt.savefig(f"outputs/{filename}.png")
     plt.show()
 
+def plot_distance():
+    """lr=0.1과 lr=1.1의 걸음별 원점까지 거리를 비교한다."""
+    plt.figure()
+    for lr in [0.1, 1.1]:
+        path = run(VanillaGD(lr=lr), [5, 5], steps=10)
+        distance = np.linalg.norm(path, axis=1)      # 걸음마다 거리
+        plt.plot(distance, "o-", label=f"lr={lr}")
+    plt.xlabel("step")
+    plt.ylabel("distance to origin")
+    plt.legend()
+    os.makedirs("outputs", exist_ok=True)
+    plt.savefig("outputs/gd_distance.png")
+    plt.show()
+
 if __name__ == "__main__":
     path = run(VanillaGD(lr=0.1), [5, 5])
     print("최종 위치:", path[-1])
     print("원점까지 거리:", np.linalg.norm(path[-1]))
     plot_path(path, "gd_path")
+    path = run(VanillaGD(lr=1.1), [5, 5], steps=10)
+    plot_path(path, "gd_diverge", lim=35)
