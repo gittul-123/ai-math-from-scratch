@@ -64,6 +64,22 @@ def plot_distance():
     plt.savefig("outputs/gd_distance.png")
     plt.show()
 
+def plot_compare(path_gd, path_m, filename):
+    """VanillaGD와 Momentum의 경로를 한 그림에 겹쳐 저장한다."""
+    line = np.linspace(-6, 6, 200)
+    X, Y = np.meshgrid(line, line)
+    plt.figure(figsize=(6, 6))
+    plt.contour(X, Y, X ** 2 + Y ** 2, levels=20)
+    plt.plot(path_m[:, 0], path_m[:, 1], "o-", color="blue",
+        linewidth=5, markersize=9, alpha=0.4, label="Momentum")
+    plt.plot(path_gd[:, 0], path_gd[:, 1], "o--", color="red",
+         linewidth=1.5, markersize=4, label="VanillaGD")
+    plt.legend()
+    plt.title(filename)
+    os.makedirs("outputs", exist_ok=True)
+    plt.savefig(f"outputs/{filename}.png")
+    plt.show()
+
 if __name__ == "__main__":
     path = run(VanillaGD(lr=0.1), [5, 5])
     print("최종 위치:", path[-1])
@@ -76,3 +92,5 @@ if __name__ == "__main__":
     print("Momentum 최종 위치:", path_m[-1])
     print("Momentum 거리:", np.linalg.norm(path_m[-1]))
     plot_path(path_m, "momentum_path")
+
+    plot_compare(run(VanillaGD(lr=0.1), [5, 5]), path_m, "compare_circle")
