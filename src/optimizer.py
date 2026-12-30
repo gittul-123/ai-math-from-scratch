@@ -14,6 +14,20 @@ class VanillaGD:
         """한 걸음 이동한 새 위치를 반환한다."""
         return p - self.lr * grad
 
+class Momentum:
+    """모멘텀: v = beta * v + grad,  p = p - lr * v"""
+
+    def __init__(self, lr=0.1, beta=0.9):
+        """보폭, 관성 계수, 처음 속도(0)를 저장한다."""
+        self.lr = lr
+        self.beta = beta
+        self.v = 0
+
+    def step(self, p, grad):
+        """속도를 갱신하고 새 위치를 반환한다."""
+        self.v = self.beta * self.v + grad
+        return p - self.lr * self.v
+
 def run(optimizer, start, steps=100):
     """x^2 + y^2 에서 최적화하며 지나온 위치들을 (steps+1, 2)로 반환한다."""
     p = np.array(start, dtype=float)
@@ -57,3 +71,8 @@ if __name__ == "__main__":
     plot_path(path, "gd_path")
     path = run(VanillaGD(lr=1.1), [5, 5], steps=10)
     plot_path(path, "gd_diverge", lim=35)
+    
+    path_m = run(Momentum(lr=0.1, beta=0.9), [5, 5])
+    print("Momentum 최종 위치:", path_m[-1])
+    print("Momentum 거리:", np.linalg.norm(path_m[-1]))
+    plot_path(path_m, "momentum_path")
